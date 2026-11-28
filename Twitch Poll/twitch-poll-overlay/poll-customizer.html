@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poll Overlay Customizer — Streamer.bot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ui-bg:#0b0d12; --ui-bg2:#12151d; --ui-bg3:#1a1f2a; --ui-line:#242b38;
+  --ui-text:#e7ecf5; --ui-dim:#8b97ab; --ui-acc:#7c6cff; --ui-acc2:#00d4ff;
+  --ui-ok:#3ddc97; --ui-warn:#ffb020; --ui-err:#ff5d6c; --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--ui-bg);color:var(--ui-text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  display:flex;flex-direction:column;overflow:hidden}
+/* ---------- top bar ---------- */
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:11px 16px;background:var(--ui-bg2);
+  border-bottom:1px solid var(--ui-line)}
+header h1{margin:0;font-size:15px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+header h1 span{color:var(--ui-acc)}
+.stat{font-size:11.5px;color:var(--ui-dim);display:flex;gap:10px;flex-wrap:wrap}
+.stat b{color:var(--ui-text);font-weight:700}
+.spacer{flex:1 1 auto}
+.btn{appearance:none;border:1px solid var(--ui-line);background:var(--ui-bg3);color:var(--ui-text);
+  border-radius:8px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#3a4458;background:#202736}
+.btn.pri{background:linear-gradient(180deg,var(--ui-acc),#6354e8);border-color:#6354e8;color:#fff}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.sm{padding:4px 9px;font-size:11.5px}
+.btn.ok{border-color:#1f6b4f;background:#133527;color:#9ff0cb}
+.btn.danger{border-color:#6b2730;background:#2d1317;color:#ffb3ba}
+/* ---------- shell ---------- */
+.shell{flex:1 1 auto;display:flex;min-height:0}
+nav{flex:0 0 172px;background:var(--ui-bg2);border-right:1px solid var(--ui-line);padding:10px 8px;overflow:auto}
+nav button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:transparent;
+  color:var(--ui-dim);padding:8px 10px;border-radius:8px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+nav button:hover{background:var(--ui-bg3);color:var(--ui-text)}
+nav button.on{background:rgba(124,108,255,.16);color:#fff}
+nav button i{width:18px;text-align:center;font-style:normal;opacity:.9}
+nav .navhead{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#5d6880;padding:12px 10px 5px;font-weight:800}
+main{flex:1 1 auto;overflow:auto;padding:18px 20px 60px;min-width:0}
+aside{flex:0 0 clamp(380px,38vw,620px);border-left:1px solid var(--ui-line);background:#07080c;
+  display:flex;flex-direction:column;min-width:0}
+@media(max-width:1100px){
+  .shell{flex-direction:column;overflow:auto}
+  aside{flex:0 0 auto;border-left:0;border-top:1px solid var(--ui-line)}
+  nav{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--ui-line)}
+  nav button{width:auto}nav .navhead{display:none}
+}
+/* ---------- panels ---------- */
+.panel{display:none;max-width:860px}
+.panel.on{display:block}
+.panel>h2{margin:0 0 4px;font-size:19px;font-weight:800;letter-spacing:-.015em}
+.panel>p.sub{margin:0 0 18px;color:var(--ui-dim);font-size:13px}
+.group{background:var(--ui-bg2);border:1px solid var(--ui-line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+.group>h3{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ui-acc2);font-weight:800}
+.row{display:flex;align-items:center;gap:12px;padding:6px 0}
+.row>label{flex:0 0 178px;font-size:13px;color:#c3cdde;font-weight:500}
+.row>.ctl{flex:1 1 auto;display:flex;align-items:center;gap:9px;min-width:0}
+.row .hint{flex:0 0 100%;margin:-2px 0 6px 190px;font-size:11.5px;color:#6b768c}
+@media(max-width:720px){.row{flex-wrap:wrap}.row>label{flex:0 0 100%}.row .hint{margin-left:0}}
+input[type=text],input[type=number],input[type=password],select,textarea{
+  background:#0c0f15;border:1px solid var(--ui-line);color:var(--ui-text);border-radius:7px;padding:7px 9px;
+  font:inherit;font-size:13px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ui-acc)}
+textarea{resize:vertical;min-height:62px;line-height:1.45;font-size:12.5px}
+input[type=range]{flex:1 1 auto;accent-color:var(--ui-acc);min-width:90px}
+input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--ui-line);border-radius:6px;background:#0c0f15;cursor:pointer}
+.val{flex:0 0 58px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ui-dim);font-size:12px}
+.sw{position:relative;flex:0 0 42px;height:23px;background:#2a3140;border-radius:99px;cursor:pointer;transition:background .16s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#8e9aad;transition:.16s}
+.sw.on{background:var(--ui-acc)}
+.sw.on::after{left:22px;background:#fff}
+/* ---------- galleries ---------- */
+.search{margin-bottom:10px}
+.gal{display:grid;gap:7px;max-height:340px;overflow:auto;padding-right:4px}
+.gal.c2{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}
+.gal.c3{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.chip{border:1px solid var(--ui-line);background:#0d1016;border-radius:8px;padding:8px 10px;cursor:pointer;
+  font-size:12.5px;font-weight:600;color:#c7d1e2;text-align:left;display:flex;align-items:center;gap:8px;overflow:hidden}
+.chip:hover{border-color:#3b4760;background:#141922}
+.chip.on{border-color:var(--ui-acc);background:rgba(124,108,255,.15);color:#fff;box-shadow:inset 0 0 0 1px rgba(124,108,255,.35)}
+.chip small{color:#6b768c;font-weight:500;font-size:11px}
+.chip .dots{flex:0 0 auto;display:flex;gap:3px}
+.chip .dots i{width:9px;height:9px;border-radius:50%;display:block}
+.chip .nm{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt{float:right;font-size:11px;color:#6b768c;font-weight:600}
+/* ---------- preview ---------- */
+.pvbar{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:9px 12px;background:var(--ui-bg2);
+  border-bottom:1px solid var(--ui-line);flex-wrap:wrap}
+.pvbar .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#6b768c;font-weight:800;margin-right:2px}
+.pvhost{flex:1 1 auto;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:14px}
+.pvframe{position:relative;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;border:1px solid #1d2330;
+  box-shadow:0 20px 60px rgba(0,0,0,.6)}
+/* zoomed in: use the whole panel height instead of a locked 16:9 box */
+.pvframe.zoomed{aspect-ratio:auto;height:100%;align-self:stretch}
+.pvbg{position:absolute;inset:0}
+.pvbg.dark{background:#17191f}
+.pvbg.light{background:#e9ecf2}
+.pvbg.game{background:
+  radial-gradient(60% 70% at 25% 25%,#2b4d7a,transparent 60%),
+  radial-gradient(50% 60% at 80% 70%,#6b2f5e,transparent 60%),
+  linear-gradient(160deg,#101826,#1d1430 60%,#0c1020)}
+.pvbg.grid{background:#15171d;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:40px 40px}
+.pvbg.checker{background:#fff;background-image:
+  linear-gradient(45deg,#c9cdd6 25%,transparent 25%,transparent 75%,#c9cdd6 75%),
+  linear-gradient(45deg,#c9cdd6 25%,transparent 25%,transparent 75%,#c9cdd6 75%);
+  background-size:28px 28px;background-position:0 0,14px 14px}
+#pvstage{position:absolute;top:0;left:0;width:1920px;height:1080px;transform-origin:top left}
+.pvnote{flex:0 0 auto;padding:7px 12px;font-size:11.5px;color:#6b768c;border-top:1px solid var(--ui-line);background:var(--ui-bg2)}
+/* ---------- misc ---------- */
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.out{width:100%;background:#0c0f15;border:1px solid var(--ui-line);border-radius:8px;padding:10px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#9fe8c4;word-break:break-all;min-height:66px;
+  max-height:160px;overflow:auto;white-space:pre-wrap}
+.note{border-left:3px solid var(--ui-acc);background:rgba(124,108,255,.09);padding:10px 12px;border-radius:0 8px 8px 0;
+  font-size:12.5px;color:#c3cdde;margin:10px 0}
+.note.warn{border-color:var(--ui-warn);background:rgba(255,176,32,.09)}
+.note.ok{border-color:var(--ui-ok);background:rgba(61,220,151,.08)}
+.note b{color:#fff}
+.tok{display:inline-block;background:#0c0f15;border:1px solid var(--ui-line);border-radius:5px;padding:1px 6px;
+  margin:2px 3px 2px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:#ffd79a;cursor:pointer}
+.tok:hover{border-color:var(--ui-acc);color:#fff}
+.posgrid{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,30px);gap:5px}
+.posgrid button{border:1px solid var(--ui-line);background:#0d1016;border-radius:6px;cursor:pointer;padding:0}
+.posgrid button:hover{border-color:#3b4760}
+.posgrid button.on{border-color:var(--ui-acc);background:rgba(124,108,255,.25)}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:#11151d;border:1px solid var(--ui-line);color:var(--ui-dim)}
+.pill.ok{color:#9ff0cb;border-color:#1f6b4f}
+.pill.err{color:#ffb3ba;border-color:#6b2730}
+hr.sep{border:0;border-top:1px solid var(--ui-line);margin:14px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Poll Overlay <span>Customizer</span></h1>
+  <div class="stat" id="libstat"></div>
+  <div class="spacer"></div>
+  <button class="btn sm" id="btnRandom">🎲 Random style</button>
+  <button class="btn sm" id="btnReset">Reset all</button>
+  <button class="btn pri" id="btnGo">⬇ Get my overlay</button>
+</header>
+
+<div class="shell">
+  <nav id="nav"></nav>
+
+  <main>
+    <!-- ============ PRESETS ============ -->
+    <section class="panel on" data-p="presets">
+      <h2>Style presets</h2>
+      <p class="sub">One click sets the skin, colours, font and all five effect slots. Tweak anything afterwards in the other tabs.</p>
+      <div class="group">
+        <h3>Presets <span class="cnt" id="cPresets"></span></h3>
+        <input type="text" class="search" id="presetSearch" placeholder="Search presets…">
+        <div class="gal c2" id="galPresets"></div>
+      </div>
+    </section>
+
+    <!-- ============ SKIN ============ -->
+    <section class="panel" data-p="skin">
+      <h2>Skin</h2>
+      <p class="sub">The structural look of the card — borders, glass, bar shape, layout.</p>
+      <div class="group">
+        <h3>Skins <span class="cnt" id="cSkins"></span></h3>
+        <input type="text" class="search" id="skinSearch" placeholder="Search skins…">
+        <div class="gal c3" id="galSkins"></div>
+      </div>
+    </section>
+
+    <!-- ============ COLORS ============ -->
+    <section class="panel" data-p="colors">
+      <h2>Colours</h2>
+      <p class="sub">Pick a palette, then override any individual colour.</p>
+      <div class="group">
+        <h3>Palettes <span class="cnt" id="cPalettes"></span></h3>
+        <input type="text" class="search" id="palSearch" placeholder="Search palettes…">
+        <div class="gal c2" id="galPalettes"></div>
+      </div>
+      <div class="group">
+        <h3>Custom colour overrides</h3>
+        <div id="colorRows"></div>
+        <div class="flex" style="margin-top:10px">
+          <button class="btn sm" id="btnClearColors">Clear all overrides</button>
+          <span class="pill" id="ovCount">0 overrides</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FONTS ============ -->
+    <section class="panel" data-p="fonts">
+      <h2>Fonts &amp; text</h2>
+      <p class="sub">Every family here is a Google Font, loaded straight from Google. Not listed? Type any family name below.</p>
+      <div class="group">
+        <h3>Google font <span class="cnt" id="cFonts"></span></h3>
+        <div class="row"><label>Family</label><div class="ctl"><select id="fontSel"></select></div></div>
+        <div class="row"><label>Or type any family</label><div class="ctl">
+          <input type="text" id="fontCustom" placeholder="e.g. Rubik Moonrocks" list="fontList">
+          <button class="btn sm" id="btnFontApply">Use</button></div>
+          <div class="hint">Must match the family name on fonts.google.com exactly, including spaces.</div>
+        </div>
+        <datalist id="fontList"></datalist>
+        <div class="row"><label>Extra font CSS URL</label><div class="ctl">
+          <input type="text" id="fontExtra" placeholder="(optional) another https://fonts.googleapis.com/... link"></div>
+        </div>
+      </div>
+      <div class="group"><h3>Sizes &amp; weights</h3><div id="textRows"></div></div>
+    </section>
+
+    <!-- ============ LAYOUT ============ -->
+    <section class="panel" data-p="layout">
+      <h2>Layout &amp; position</h2>
+      <p class="sub">Where the overlay sits on a 1920×1080 canvas, and how big it is.</p>
+      <div class="group">
+        <h3>Anchor</h3>
+        <div class="row"><label>Screen position</label><div class="ctl"><div class="posgrid" id="posGrid"></div></div></div>
+        <div id="posRows"></div>
+      </div>
+      <div class="group"><h3>Sizing &amp; spacing</h3><div id="layoutRows"></div></div>
+    </section>
+
+    <!-- ============ EFFECTS ============ -->
+    <section class="panel" data-p="effects">
+      <h2>Effects</h2>
+      <p class="sub">Six independent slots. <b id="fxTotal"></b> effects in total — the preview replays the entrance each time you pick one.</p>
+      <div class="group"><h3>Entrance <span class="cnt" id="cIn"></span></h3>
+        <input type="text" class="search" data-fxsearch="in" placeholder="Search…"><div class="gal c3" id="galIn"></div></div>
+      <div class="group"><h3>Idle / ambient <span class="cnt" id="cIdle"></span></h3>
+        <input type="text" class="search" data-fxsearch="idle" placeholder="Search…"><div class="gal c3" id="galIdle"></div></div>
+      <div class="group"><h3>Bar fill <span class="cnt" id="cBar"></span></h3>
+        <input type="text" class="search" data-fxsearch="bar" placeholder="Search…"><div class="gal c3" id="galBar"></div></div>
+      <div class="group"><h3>Leader highlight <span class="cnt" id="cLeader"></span></h3>
+        <input type="text" class="search" data-fxsearch="leader" placeholder="Search…"><div class="gal c3" id="galLeader"></div></div>
+      <div class="group"><h3>Exit <span class="cnt" id="cOut"></span></h3>
+        <input type="text" class="search" data-fxsearch="out" placeholder="Search…"><div class="gal c3" id="galOut"></div></div>
+      <div class="group"><h3>Particles <span class="cnt" id="cParticle"></span></h3>
+        <input type="text" class="search" data-fxsearch="particle" placeholder="Search…"><div class="gal c3" id="galParticle"></div></div>
+      <div class="group"><h3>Timing</h3><div id="fxRows"></div></div>
+    </section>
+
+    <!-- ============ CONTENT ============ -->
+    <section class="panel" data-p="content">
+      <h2>Content</h2>
+      <p class="sub">What the card shows while a poll is running.</p>
+      <div class="group"><h3>Title</h3><div id="titleRows"></div></div>
+      <div class="group"><h3>Readouts</h3><div id="contentRows"></div></div>
+      <div class="group"><h3>Wording</h3><div id="labelRows"></div></div>
+    </section>
+
+    <!-- ============ BEHAVIOUR ============ -->
+    <section class="panel" data-p="behave">
+      <h2>Behaviour</h2>
+      <p class="sub">How the overlay reacts as votes come in and when the poll ends.</p>
+      <div class="group"><h3>Live updates</h3><div id="behaveRows"></div></div>
+      <div class="group"><h3>When the poll ends</h3><div id="endRows"></div></div>
+    </section>
+
+    <!-- ============ STREAMER.BOT ============ -->
+    <section class="panel" data-p="sb">
+      <h2>Streamer.bot connection</h2>
+      <p class="sub">Matches <b>Servers/Clients → WebSocket Server</b> in Streamer.bot.</p>
+      <div class="group">
+        <h3>WebSocket server</h3>
+        <div id="sbRows"></div>
+        <div class="flex" style="margin-top:12px">
+          <button class="btn" id="btnTestConn">Test connection</button>
+          <span class="pill" id="connPill">not tested</span>
+        </div>
+        <div class="note">In Streamer.bot: <b>Servers/Clients</b> → <b>WebSocket Server</b> → tick <b>Auto Start</b> and press <b>Start Server</b>.
+          Default address is <code>127.0.0.1 : 8080</code>, endpoint <code>/</code>. A password is only needed if you ticked
+          <b>Authentication</b> there.</div>
+      </div>
+    </section>
+
+    <!-- ============ ANNOUNCEMENT ============ -->
+    <section class="panel" data-p="chat">
+      <h2>Chat announcement</h2>
+      <p class="sub">The overlay knows the poll title and every option, so it builds the message and hands the finished text to a Streamer.bot action.</p>
+      <div class="group"><h3>Switches</h3><div id="annRows"></div></div>
+      <div class="group">
+        <h3>Message templates</h3>
+        <div class="row"><label>Poll started</label><div class="ctl"><textarea id="tplStart"></textarea></div></div>
+        <div class="row"><label>Poll ended</label><div class="ctl"><textarea id="tplEnd"></textarea></div></div>
+        <div style="margin:4px 0 2px;font-size:12px;color:var(--ui-dim)">Click a token to insert it into the field you last used:</div>
+        <div id="tokens"></div>
+        <hr class="sep">
+        <div style="font-size:12px;color:var(--ui-dim);margin-bottom:5px">Preview with sample data</div>
+        <div class="out" id="tplPreview"></div>
+      </div>
+      <div class="group">
+        <h3>Streamer.bot action setup</h3>
+        <div class="note warn"><b>Do this once in Streamer.bot</b>, or chat stays silent:
+          <ol style="margin:8px 0 0 18px;padding:0;line-height:1.7">
+            <li>Right-click the <b>Actions</b> list → <b>Add Action</b> → name it exactly <code id="actName2">Poll Announce</code></li>
+            <li>With it selected, right-click the <b>Sub-Actions</b> pane → <b>Add Sub-Action</b> → <b>Twitch → Chat → Send Message</b></li>
+            <li>In the message box put exactly: <code id="argToken">%announceMessage%</code></li>
+            <li>Save. Leave the action's trigger list empty — the overlay calls it directly.</li>
+          </ol>
+        </div>
+        <div class="flex">
+          <button class="btn" id="btnTestChat">Send a test message to chat</button>
+          <span class="pill" id="chatPill">not sent</span>
+        </div>
+        <div class="hint" style="margin:8px 0 0">Sends the “poll started” template filled with sample data, through the action named above. You must be live-connected in Streamer.bot for chat to accept it.</div>
+      </div>
+    </section>
+
+    <!-- ============ EXPORT ============ -->
+    <section class="panel" data-p="export">
+      <h2>Get my overlay</h2>
+      <p class="sub">Two ways to hand your settings to the overlay. The first is the easy one.</p>
+
+      <div class="group">
+        <h3>Option A — config file (recommended)</h3>
+        <ol style="margin:0 0 12px 18px;padding:0;line-height:1.8;font-size:13px">
+          <li>Click <b>Download sbpoll-config.js</b> and save it <b>in the same folder</b> as <code>poll-overlay.html</code>.</li>
+          <li>In OBS add a <b>Browser</b> source, tick <b>Local file</b>, browse to <code>poll-overlay.html</code>.</li>
+          <li>Set width <b>1920</b>, height <b>1080</b>, and tick <b>Shutdown source when not visible</b> off.</li>
+        </ol>
+        <div class="flex">
+          <button class="btn pri" id="btnDlConfig">⬇ Download sbpoll-config.js</button>
+          <button class="btn" id="btnDlPreset">⬇ Save preset (.json)</button>
+          <button class="btn" id="btnImport">⬆ Load preset (.json)</button>
+          <input type="file" id="fileImport" accept=".json,application/json" style="display:none">
+        </div>
+        <div class="note ok">Changing your look later = download the file again and overwrite it. No need to touch OBS.</div>
+      </div>
+
+      <div class="group">
+        <h3>Option B — URL with settings baked in</h3>
+        <div class="note warn">If you use this, <b>untick</b> “Local file” in OBS and paste the whole thing into the <b>URL</b> field — OBS can’t add
+          <code>?settings</code> to a file picked with the Local file box.</div>
+        <div class="out" id="outUrl"></div>
+        <div class="flex" style="margin-top:9px">
+          <button class="btn" id="btnCopyUrl">Copy URL</button>
+          <button class="btn" id="btnOpenUrl">Open overlay in a new tab</button>
+          <span class="pill" id="urlLen"></span>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Files you need in the folder</h3>
+        <div style="font-size:13px;line-height:1.9">
+          <code>poll-overlay.html</code> — the OBS browser source<br>
+          <code>sbpoll-engine.js</code> — renderer + Streamer.bot client<br>
+          <code>sbpoll-data.js</code> — fonts, palettes, skins, effects<br>
+          <code>sbpoll-config.js</code> — your saved look (Option A)<br>
+          <code>poll-customizer.html</code> — this page
+        </div>
+        <div class="note">All five stay together in one folder. The overlay reads the two <code>.js</code> files next to it.</div>
+      </div>
+
+      <div class="group">
+        <h3>Current settings (JSON)</h3>
+        <div class="out" id="outJson"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ PREVIEW ============ -->
+  <aside>
+    <div class="pvbar">
+      <span class="lbl">Preview</span>
+      <button class="btn sm" id="pvStart">▶ Run poll</button>
+      <button class="btn sm" id="pvVotes">+ Votes</button>
+      <button class="btn sm" id="pvEnd">⏹ End</button>
+      <button class="btn sm" id="pvReplay">↻ Replay in</button>
+      <button class="btn sm" id="pvHide">Hide</button>
+      <span class="spacer"></span>
+      <select id="pvZoom" style="width:auto" title="Preview zoom">
+        <option value="fit">Fit 1080p</option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100% (actual size)</option>
+        <option value="1.5">150%</option>
+      </select>
+      <select id="pvBg" style="width:auto">
+        <option value="game">Game-ish</option>
+        <option value="dark">Dark</option>
+        <option value="grid">Grid</option>
+        <option value="light">Light</option>
+        <option value="checker">Checker</option>
+      </select>
+    </div>
+    <div class="pvhost">
+      <div class="pvframe">
+        <div class="pvbg game" id="pvbg"></div>
+        <div id="pvstage"></div>
+      </div>
+    </div>
+    <div class="pvnote">True 1920×1080 canvas — what you see is what OBS shows. Zoom in to judge detail; the votes here are fake.</div>
+  </aside>
+</div>
+
+<script src="sbpoll-data.js"></script>
+<script src="sbpoll-engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.SBPOLL, DATA = window.SBPOLL_DATA;
+  if (!S || !DATA) { document.body.innerHTML = '<p style="padding:30px;font:16px sans-serif;color:#fff">' +
+    'Could not load <b>sbpoll-engine.js</b> / <b>sbpoll-data.js</b>. Keep all files in the same folder.</p>'; return; }
+
+  var cfg = S.merge({});
+  var LS = 'sbpoll.customizer.v1';
+  try { var saved = localStorage.getItem(LS); if (saved) cfg = S.merge(JSON.parse(saved)); } catch (e) {}
+
+  /* ===================================================== preview overlay */
+  var stage = document.getElementById('pvstage');
+  var overlay = new S.Overlay({ mount: stage, cfg: cfg, embed: true });
+  var demo = new S.Demo(overlay);
+  window.ov = overlay;
+
+  var zoom = 'fit', curK = 1;
+  /* where the card sits inside the un-transformed 1920x1080 stage */
+  function cardBoxInStage() {
+    var wrap = stage.querySelector('.sbp-wrap');
+    if (!wrap) return { x: 1920 - 460, y: 32, w: 420, h: 300 };
+    var sr = stage.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    var k = curK || 1;
+    return { x: (wr.left - sr.left) / k, y: (wr.top - sr.top) / k, w: wr.width / k, h: wr.height / k };
+  }
+  function fitStage() {
+    stage.parentNode.classList.toggle('zoomed', zoom !== 'fit');
+    var fr = stage.parentNode.getBoundingClientRect();
+    if (!fr.width) return;
+    var k = zoom === 'fit' ? fr.width / 1920 : parseFloat(zoom);
+    var tx = 0, ty = 0;
+    if (zoom !== 'fit') {
+      /* keep the card centred in the viewport, without showing past the canvas edge */
+      var b = cardBoxInStage();
+      tx = fr.width / 2 - (b.x + b.w / 2) * k;
+      ty = fr.height / 2 - (b.y + b.h / 2) * k;
+      tx = 1920 * k <= fr.width ? (fr.width - 1920 * k) / 2 : Math.min(0, Math.max(fr.width - 1920 * k, tx));
+      ty = 1080 * k <= fr.height ? (fr.height - 1080 * k) / 2 : Math.min(0, Math.max(fr.height - 1080 * k, ty));
+    }
+    curK = k;
+    stage.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + k + ')';
+  }
+  window.addEventListener('resize', fitStage);
+  new ResizeObserver(fitStage).observe(stage.parentNode);
+  fitStage();
+
+  var applyT = 0;
+  function apply(replay) {
+    overlay.applyConfig(cfg);
+    if (replay) overlay.replayIn();
+    fitStage();   /* re-centre: width / position / scale may have changed */
+    clearTimeout(applyT);
+    applyT = setTimeout(function () {
+      try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {}
+      refreshExport(); refreshTplPreview(); refreshOverrideCount();
+    }, 120);
+  }
+  function startDemo() { demo.start(45, 0, false); }
+
+  /* ===================================================== control helpers */
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html !== undefined) e.innerHTML = html;
+    return e;
+  }
+  function row(label, hint) {
+    var r = el('div', 'row');
+    r.appendChild(el('label', null, label));
+    var c = el('div', 'ctl'); r.appendChild(c); r._ctl = c;
+    if (hint) { var h = el('div', 'hint', hint); r.appendChild(h); }
+    return r;
+  }
+  function mkRange(host, key, label, min, max, step, unit, hint, onAfter) {
+    var r = row(label, hint), i = el('input'), v = el('span', 'val');
+    i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = cfg[key];
+    v.textContent = cfg[key] + (unit || '');
+    i.oninput = function () {
+      cfg[key] = parseFloat(i.value);
+      v.textContent = cfg[key] + (unit || '');
+      apply(onAfter === 'replay');
+    };
+    r._ctl.appendChild(i); r._ctl.appendChild(v); host.appendChild(r);
+    return i;
+  }
+  function mkNum(host, key, label, min, max, step, hint) {
+    var r = row(label, hint), i = el('input');
+    i.type = 'number'; i.min = min; i.max = max; i.step = step || 1; i.value = cfg[key];
+    i.style.maxWidth = '120px';
+    i.oninput = function () { var n = parseFloat(i.value); if (isFinite(n)) { cfg[key] = n; apply(); } };
+    r._ctl.appendChild(i); host.appendChild(r); return i;
+  }
+  function mkToggle(host, key, label, hint, onAfter) {
+    var r = row(label, hint), s = el('div', 'sw' + (cfg[key] ? ' on' : ''));
+    s.onclick = function () { cfg[key] = !cfg[key]; s.classList.toggle('on', !!cfg[key]); apply(onAfter === 'replay'); };
+    r._ctl.appendChild(s); host.appendChild(r); return s;
+  }
+  function mkSelect(host, key, label, opts, hint, onAfter) {
+    var r = row(label, hint), s = el('select');
+    opts.forEach(function (o) {
+      var op = el('option'); op.value = o.v; op.textContent = o.t;
+      if (String(cfg[key]) === String(o.v)) op.selected = true;
+      s.appendChild(op);
+    });
+    s.style.maxWidth = '260px';
+    s.onchange = function () { cfg[key] = s.value; apply(onAfter === 'replay'); };
+    r._ctl.appendChild(s); host.appendChild(r); return s;
+  }
+  function mkText(host, key, label, ph, hint) {
+    var r = row(label, hint), i = el('input');
+    i.type = 'text'; i.value = cfg[key] || ''; i.placeholder = ph || '';
+    i.oninput = function () { cfg[key] = i.value; apply(); };
+    r._ctl.appendChild(i); host.appendChild(r); return i;
+  }
+
+  /* ===================================================== nav */
+  var TABS = [
+    { h: 'Look' },
+    { p: 'presets', t: 'Presets', i: '✨' },
+    { p: 'skin', t: 'Skin', i: '▣' },
+    { p: 'colors', t: 'Colours', i: '🎨' },
+    { p: 'fonts', t: 'Fonts & text', i: 'A' },
+    { p: 'layout', t: 'Layout', i: '⊹' },
+    { p: 'effects', t: 'Effects', i: '⚡' },
+    { h: 'Content' },
+    { p: 'content', t: 'Content', i: '☰' },
+    { p: 'behave', t: 'Behaviour', i: '⟳' },
+    { h: 'Streamer.bot' },
+    { p: 'sb', t: 'Connection', i: '🔌' },
+    { p: 'chat', t: 'Chat message', i: '💬' },
+    { h: 'Finish' },
+    { p: 'export', t: 'Get my overlay', i: '⬇' }
+  ];
+  var nav = document.getElementById('nav');
+  TABS.forEach(function (t) {
+    if (t.h) { nav.appendChild(el('div', 'navhead', t.h)); return; }
+    var b = el('button', cfg._tab === t.p ? 'on' : '', '<i>' + t.i + '</i>' + t.t);
+    b.dataset.p = t.p;
+    b.onclick = function () {
+      [].forEach.call(nav.querySelectorAll('button'), function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      [].forEach.call(document.querySelectorAll('.panel'), function (p) { p.classList.toggle('on', p.dataset.p === t.p); });
+    };
+    nav.appendChild(b);
+  });
+  nav.querySelector('button').classList.add('on');
+
+  /* ===================================================== library stats */
+  var C = DATA.counts;
+  document.getElementById('libstat').innerHTML =
+    '<span><b>' + C.presets + '</b> styles</span><span><b>' + C.effects + '</b> effects</span>' +
+    '<span><b>' + C.skins + '</b> skins</span><span><b>' + C.palettes + '</b> palettes</span>' +
+    '<span><b>' + C.fonts + '</b> fonts</span>';
+  document.getElementById('cPresets').textContent = C.presets;
+  document.getElementById('cSkins').textContent = C.skins;
+  document.getElementById('cPalettes').textContent = C.palettes;
+  document.getElementById('cFonts').textContent = C.fonts;
+  document.getElementById('fxTotal').textContent = C.effects;
+  document.getElementById('cIn').textContent = C.fxIn;
+  document.getElementById('cIdle').textContent = C.fxIdle;
+  document.getElementById('cBar').textContent = C.fxBar;
+  document.getElementById('cLeader').textContent = C.fxLeader;
+  document.getElementById('cOut').textContent = C.fxOut;
+  document.getElementById('cParticle').textContent = C.fxParticle;
+
+  /* ===================================================== galleries */
+  function gallery(hostId, items, getActive, onPick, render) {
+    var host = document.getElementById(hostId);
+    function draw(filter) {
+      host.innerHTML = '';
+      var f = (filter || '').toLowerCase();
+      items.forEach(function (it) {
+        if (f && it.name.toLowerCase().indexOf(f) < 0) return;
+        var c = el('button', 'chip' + (getActive() === it.id ? ' on' : ''));
+        c.innerHTML = render ? render(it) : '<span class="nm">' + esc(it.name) + '</span>';
+        c.onclick = function () { onPick(it); draw(filter); };
+        host.appendChild(c);
+      });
+      if (!host.children.length) host.appendChild(el('div', null, '<small style="color:#6b768c">No matches</small>'));
+    }
+    return { draw: draw, host: host };
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  /* --- presets --- */
+  var gPresets = gallery('galPresets', DATA.PRESETS,
+    function () { return cfg._preset; },
+    function (p) {
+      cfg = S.applyPreset(cfg, p.id);
+      cfg._preset = p.id;
+      cfg.colors = {};
+      rebuildAllControls();
+      apply(true);
+    },
+    function (p) {
+      var pal = DATA.PALETTES.filter(function (x) { return x.id === p.cfg.palette; })[0];
+      var c = pal ? pal.c : {};
+      return '<span class="dots">' +
+        '<i style="background:' + c.accent + '"></i><i style="background:' + c.fill1 + '"></i><i style="background:' + c.card + '"></i>' +
+        '</span><span class="nm">' + esc(p.name) + '</span>';
+    });
+  gPresets.draw();
+  document.getElementById('presetSearch').oninput = function () { gPresets.draw(this.value); };
+
+  /* --- skins --- */
+  var gSkins = gallery('galSkins', DATA.SKINS, function () { return cfg.skin; },
+    function (s) { cfg.skin = s.id; cfg._preset = null; apply(true); });
+  gSkins.draw();
+  document.getElementById('skinSearch').oninput = function () { gSkins.draw(this.value); };
+
+  /* --- palettes --- */
+  var gPal = gallery('galPalettes', DATA.PALETTES, function () { return cfg.palette; },
+    function (p) { cfg.palette = p.id; cfg.colors = {}; cfg._preset = null; buildColorRows(); apply(); },
+    function (p) {
+      return '<span class="dots">' +
+        ['bg', 'card', 'accent', 'fill1', 'win'].map(function (k) { return '<i style="background:' + p.c[k] + '"></i>'; }).join('') +
+        '</span><span class="nm">' + esc(p.name) + '</span>';
+    });
+  gPal.draw();
+  document.getElementById('palSearch').oninput = function () { gPal.draw(this.value); };
+
+  /* --- effect galleries --- */
+  var FXG = [
+    { id: 'galIn', cat: 'in', key: 'fxIn', replay: true },
+    { id: 'galIdle', cat: 'idle', key: 'fxIdle' },
+    { id: 'galBar', cat: 'bar', key: 'fxBar' },
+    { id: 'galLeader', cat: 'leader', key: 'fxLeader' },
+    { id: 'galOut', cat: 'out', key: 'fxOut', preview: 'out' },
+    { id: 'galParticle', cat: 'particle', key: 'fxParticle' }
+  ];
+  var fxGals = {};
+  FXG.forEach(function (g) {
+    fxGals[g.cat] = gallery(g.id, DATA.byCat(g.cat), function () { return cfg[g.key]; },
+      function (e) {
+        cfg[g.key] = e.id; cfg._preset = null;
+        apply(!!g.replay);
+        if (g.preview === 'out') {
+          /* show the exit animation, then bring it back */
+          overlay.hide();
+          setTimeout(function () { if (demo.raw) overlay.show(overlay.poll || S.normalizePoll(demo.raw, 'PollCreated')); else startDemo(); }, cfg.outDur + 420);
+        }
+      });
+    fxGals[g.cat].draw();
+  });
+  [].forEach.call(document.querySelectorAll('[data-fxsearch]'), function (inp) {
+    inp.oninput = function () { fxGals[inp.dataset.fxsearch].draw(inp.value); };
+  });
+
+  /* ===================================================== fonts */
+  var fontSel = document.getElementById('fontSel');
+  Object.keys(DATA.FONTS).forEach(function (grp) {
+    var og = el('optgroup'); og.label = grp + ' (' + DATA.FONTS[grp].length + ')';
+    DATA.FONTS[grp].forEach(function (f) {
+      var o = el('option'); o.value = f; o.textContent = f;
+      og.appendChild(o);
+    });
+    fontSel.appendChild(og);
+  });
+  var dl = document.getElementById('fontList');
+  DATA.FONTS_FLAT.forEach(function (f) { var o = el('option'); o.value = f; dl.appendChild(o); });
+  fontSel.value = cfg.font;
+  fontSel.onchange = function () { cfg.font = fontSel.value; cfg._preset = null; apply(); };
+  document.getElementById('btnFontApply').onclick = function () {
+    var v = document.getElementById('fontCustom').value.trim();
+    if (v) { cfg.font = v; fontSel.value = v; apply(); }
+  };
+  document.getElementById('fontCustom').onkeydown = function (e) {
+    if (e.key === 'Enter') document.getElementById('btnFontApply').click();
+  };
+  var fe = document.getElementById('fontExtra');
+  fe.value = cfg.fontUrlExtra || '';
+  fe.oninput = function () { cfg.fontUrlExtra = fe.value; apply(); };
+
+  /* ===================================================== colour rows */
+  var COLOR_KEYS = [
+    ['accent', 'Accent (titles, timer)'], ['accent2', 'Accent 2 (gradients)'],
+    ['card', 'Card background'], ['bg', 'Backdrop tint'],
+    ['text', 'Main text'], ['dim', 'Dimmed text'],
+    ['track', 'Bar track'], ['fill1', 'Bar fill start'],
+    ['fill2', 'Bar fill end'], ['win', 'Leader / winner']
+  ];
+  function buildColorRows() {
+    var host = document.getElementById('colorRows'); host.innerHTML = '';
+    var pal = S.paletteOf(cfg);
+    COLOR_KEYS.forEach(function (ck) {
+      var k = ck[0], r = row(ck[1]);
+      var ci = el('input'); ci.type = 'color'; ci.value = pal[k];
+      var tx = el('input'); tx.type = 'text'; tx.value = cfg.colors[k] || ''; tx.placeholder = pal[k];
+      tx.style.maxWidth = '110px'; tx.className = 'mono';
+      var clr = el('button', 'btn sm', 'reset');
+      ci.oninput = function () { cfg.colors[k] = ci.value; tx.value = ci.value; apply(); };
+      tx.oninput = function () {
+        var v = tx.value.trim();
+        if (!v) { delete cfg.colors[k]; apply(); return; }
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) { cfg.colors[k] = v; ci.value = v.length === 4 ?
+          '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3] : v; apply(); }
+      };
+      clr.onclick = function () { delete cfg.colors[k]; buildColorRows(); apply(); };
+      r._ctl.appendChild(ci); r._ctl.appendChild(tx); r._ctl.appendChild(clr);
+      host.appendChild(r);
+    });
+  }
+  function refreshOverrideCount() {
+    var n = Object.keys(cfg.colors || {}).length;
+    var p = document.getElementById('ovCount');
+    if (p) { p.textContent = n + (n === 1 ? ' override' : ' overrides'); p.className = 'pill' + (n ? ' ok' : ''); }
+  }
+  document.getElementById('btnClearColors').onclick = function () { cfg.colors = {}; buildColorRows(); apply(); };
+
+  /* ===================================================== layout rows */
+  var POS = [['topleft', 'topcenter', 'topright'], ['midleft', 'center', 'midright'], ['bottomleft', 'bottomcenter', 'bottomright']];
+  function buildPosGrid() {
+    var g = document.getElementById('posGrid'); g.innerHTML = '';
+    POS.forEach(function (rw) {
+      rw.forEach(function (p) {
+        var b = el('button', cfg.position === p ? 'on' : '');
+        b.title = p;
+        b.onclick = function () { cfg.position = p; buildPosGrid(); apply(true); };
+        g.appendChild(b);
+      });
+    });
+  }
+
+  function buildRows() {
+    /* --- position --- */
+    var h = document.getElementById('posRows'); h.innerHTML = '';
+    mkRange(h, 'offsetX', 'Edge gap — sides', 0, 400, 2, 'px');
+    mkRange(h, 'offsetY', 'Edge gap — top/bottom', 0, 400, 2, 'px');
+
+    /* --- sizing --- */
+    h = document.getElementById('layoutRows'); h.innerHTML = '';
+    mkRange(h, 'width', 'Card width', 220, 1200, 5, 'px');
+    mkRange(h, 'scale', 'Overall scale', 0.4, 2.5, 0.05, '×');
+    mkRange(h, 'radius', 'Corner radius', 0, 40, 1, 'px');
+    mkRange(h, 'pad', 'Inner padding', 4, 48, 1, 'px');
+    mkRange(h, 'gap', 'Gap between rows', 2, 36, 1, 'px');
+    mkRange(h, 'barHeight', 'Bar thickness', 3, 60, 1, 'px');
+    mkRange(h, 'opacity', 'Overlay opacity', 0.1, 1, 0.05, '');
+
+    /* --- text --- */
+    h = document.getElementById('textRows'); h.innerHTML = '';
+    mkRange(h, 'titleSize', 'Title size', 10, 64, 1, 'px');
+    mkRange(h, 'optSize', 'Option size', 8, 44, 1, 'px');
+    mkSelect(h, 'titleWeight', 'Title weight', [300, 400, 500, 600, 700, 800, 900].map(function (w) { return { v: w, t: String(w) }; }));
+    mkSelect(h, 'optWeight', 'Option weight', [300, 400, 500, 600, 700, 800, 900].map(function (w) { return { v: w, t: String(w) }; }));
+    mkRange(h, 'letterSpacing', 'Letter spacing', -0.05, 0.3, 0.005, 'em');
+    mkToggle(h, 'uppercaseTitle', 'Uppercase title');
+    mkToggle(h, 'uppercaseOptions', 'Uppercase options');
+    mkToggle(h, 'textShadow', 'Text shadow', 'Helps readability over busy gameplay.');
+
+    /* --- effects timing --- */
+    h = document.getElementById('fxRows'); h.innerHTML = '';
+    mkRange(h, 'inDur', 'Entrance length', 100, 2500, 10, 'ms', null, 'replay');
+    mkRange(h, 'outDur', 'Exit length', 100, 2500, 10, 'ms');
+    mkToggle(h, 'staggerOptions', 'Cascade the options in', null, 'replay');
+    mkRange(h, 'stagger', 'Cascade step', 0, 400, 5, 'ms', null, 'replay');
+    mkRange(h, 'barDur', 'Bar travel time', 80, 2000, 20, 'ms', 'How long a bar takes to glide to its new length.');
+    mkRange(h, 'particleDensity', 'Particle amount', 0.1, 3, 0.1, '×');
+    mkRange(h, 'particleOpacity', 'Particle opacity', 0.05, 1, 0.05, '');
+
+    /* --- title --- */
+    h = document.getElementById('titleRows'); h.innerHTML = '';
+    mkSelect(h, 'titleMode', 'Title source', [
+      { v: 'poll', t: 'The Twitch poll question' }, { v: 'custom', t: 'Fixed text of my own' }]);
+    mkText(h, 'customTitle', 'Fixed title text', 'Poll', 'Used when the source above is set to fixed text.');
+    mkText(h, 'titlePrefix', 'Text before the title', '📊 ');
+
+    /* --- content --- */
+    h = document.getElementById('contentRows'); h.innerHTML = '';
+    mkToggle(h, 'showTimer', 'Show countdown');
+    mkSelect(h, 'timerStyle', 'Countdown style', [
+      { v: 'text', t: 'Text (1:23)' }, { v: 'ring', t: 'Ring + text' },
+      { v: 'bar', t: 'Thin bar across the top' }, { v: 'none', t: 'Off' }]);
+    mkToggle(h, 'showPercent', 'Show percentages');
+    mkToggle(h, 'showVotes', 'Show vote counts');
+    mkToggle(h, 'showTotal', 'Show total votes');
+    mkToggle(h, 'showKeys', 'Number the options (1) 2) 3))');
+    mkToggle(h, 'showChannelPoints', 'Show Channel Points note', 'Only appears if the poll actually allows point voting.');
+    mkToggle(h, 'showStatusLine', 'Show winner line when it ends');
+    mkSelect(h, 'sortBy', 'Option order', [
+      { v: 'order', t: 'As set up on Twitch' }, { v: 'votes', t: 'Most votes first (reorders live)' }]);
+    mkNum(h, 'maxOptions', 'Max options shown', 1, 10, 1, 'Twitch allows up to 5.');
+    mkNum(h, 'decimals', 'Decimals in %', 0, 2, 1);
+
+    /* --- labels --- */
+    h = document.getElementById('labelRows'); h.innerHTML = '';
+    mkText(h, 'labelTotal', '“Total votes” text', 'Total votes');
+    mkText(h, 'labelWinner', '“Winner” text', 'Winner');
+    mkText(h, 'labelEnded', '“Poll ended” text', 'Poll ended');
+    mkText(h, 'labelCp', 'Channel Points text', 'Channel Points voting on');
+
+    /* --- behaviour --- */
+    h = document.getElementById('behaveRows'); h.innerHTML = '';
+    mkToggle(h, 'leaderHighlight', 'Highlight the option in the lead');
+    mkToggle(h, 'showWhileIdle', 'Keep an empty card on screen between polls',
+      'Off means the overlay is invisible until a poll starts — usually what you want.');
+
+    h = document.getElementById('endRows'); h.innerHTML = '';
+    mkToggle(h, 'winnerReveal', 'Spotlight the winner, dim the rest');
+    mkToggle(h, 'winnerBurst', 'Confetti burst + flash on the winner');
+    mkToggle(h, 'autoHide', 'Hide automatically after the result');
+    mkRange(h, 'hideDelay', 'Keep the result up for', 0, 60, 1, 's');
+
+    /* --- streamer.bot --- */
+    h = document.getElementById('sbRows'); h.innerHTML = '';
+    mkText(h, 'sbHost', 'Address', '127.0.0.1');
+    mkNum(h, 'sbPort', 'Port', 1, 65535, 1);
+    mkText(h, 'sbEndpoint', 'Endpoint', '/');
+    var rp = row('Password', 'Only if “Authentication” is ticked in Streamer.bot. Stored in your settings file in plain text.');
+    var pi = el('input'); pi.type = 'password'; pi.value = cfg.sbPassword || '';
+    pi.placeholder = '(usually empty)';
+    pi.oninput = function () { cfg.sbPassword = pi.value; apply(); };
+    rp._ctl.appendChild(pi); h.appendChild(rp);
+    mkToggle(h, 'debug', 'Show a debug badge on the overlay', 'Adds a small connection readout in the corner. Turn off before going live.');
+
+    /* --- announcement --- */
+    h = document.getElementById('annRows'); h.innerHTML = '';
+    mkToggle(h, 'announce', 'Announce in chat when a poll starts');
+    mkToggle(h, 'announceEnd', 'Announce the result when it ends');
+    mkSelect(h, 'announceMethod', 'How to send it', [
+      { v: 'action', t: 'Run a Streamer.bot action (recommended)' },
+      { v: 'sendmessage', t: 'SendMessage request (needs auth turned on)' }]);
+    mkText(h, 'announceAction', 'Action name', 'Poll Announce', 'Must match the action name in Streamer.bot exactly.');
+    mkText(h, 'announceActionId', 'Action ID (optional)', 'paste a GUID to be extra safe');
+    mkText(h, 'announceArg', 'Argument name', 'announceMessage',
+      'The overlay passes the finished text under this name; use %name% in the sub-action.');
+    mkSelect(h, 'announcePlatform', 'Platform (SendMessage only)', [
+      { v: 'twitch', t: 'Twitch' }, { v: 'youtube', t: 'YouTube' }, { v: 'kick', t: 'Kick' }]);
+    mkToggle(h, 'announceAsBot', 'Send as the bot account (SendMessage only)');
+  }
+
+  /* --- templates + tokens --- */
+  var tplStart = document.getElementById('tplStart'), tplEnd = document.getElementById('tplEnd');
+  var lastTpl = tplStart;
+  function bindTpl(ta, key) {
+    ta.value = cfg[key] || '';
+    ta.oninput = function () { cfg[key] = ta.value; apply(); };
+    ta.onfocus = function () { lastTpl = ta; };
+  }
+  var TOKENS = ['title', 'options', 'optionsNumbered', 'optionsBulleted', 'count', 'duration',
+    'remaining', 'total', 'winner', 'winnerVotes', 'winnerPct', 'channelPoints'];
+  var tokHost = document.getElementById('tokens');
+  TOKENS.forEach(function (t) {
+    var b = el('span', 'tok', '{' + t + '}');
+    b.onclick = function () {
+      var ta = lastTpl, s = ta.selectionStart || ta.value.length;
+      ta.value = ta.value.slice(0, s) + '{' + t + '}' + ta.value.slice(ta.selectionEnd || s);
+      ta.dispatchEvent(new Event('input'));
+      ta.focus(); ta.selectionStart = ta.selectionEnd = s + t.length + 2;
+    };
+    tokHost.appendChild(b);
+  });
+
+  var SAMPLE = S.normalizePoll({
+    id: 'sample', title: 'What should we play next?',
+    choices: [
+      { id: 'a', title: 'Speedrun it', votes: 142, channel_points_votes: 20 },
+      { id: 'b', title: 'Full completion', votes: 97, channel_points_votes: 0 },
+      { id: 'c', title: 'Randomizer', votes: 58, channel_points_votes: 10 }],
+    started_at: new Date(Date.now() - 45000).toISOString(),
+    ends_at: new Date(Date.now() + 75000).toISOString(),
+    channel_points_voting: { is_enabled: true, amount_per_vote: 100 },
+    winningChoice: { id: 'a', title: 'Speedrun it', votes: 142, channel_points_votes: 20 }
+  }, 'PollCompleted');
+
+  function refreshTplPreview() {
+    var p = document.getElementById('tplPreview');
+    if (!p) return;
+    p.textContent =
+      'START → ' + S.fillTemplate(cfg.announceStartTpl, SAMPLE, cfg) + '\n\n' +
+      'END   → ' + S.fillTemplate(cfg.announceEndTpl, SAMPLE, cfg);
+    var a2 = document.getElementById('actName2'), at = document.getElementById('argToken');
+    if (a2) a2.textContent = cfg.announceAction || 'Poll Announce';
+    if (at) at.textContent = '%' + (cfg.announceArg || 'announceMessage') + '%';
+  }
+
+  /* ===================================================== export */
+  function cleanCfg() {
+    var out = S.merge(cfg);
+    delete out._tab; delete out._preset;
+    return out;
+  }
+  function minimalCfg() {
+    var full = cleanCfg(), min = {}, k;
+    for (k in full) if (JSON.stringify(full[k]) !== JSON.stringify(S.DEFAULTS[k])) min[k] = full[k];
+    return min;
+  }
+  function overlayUrl() {
+    var enc = S.encodeConfig(cleanCfg());
+    var base;
+    try { base = new URL('poll-overlay.html', location.href).href; }
+    catch (e) { base = 'poll-overlay.html'; }
+    return base + '?c=' + enc;
+  }
+  function refreshExport() {
+    var u = overlayUrl();
+    var ou = document.getElementById('outUrl');
+    if (ou) ou.textContent = u;
+    var ul = document.getElementById('urlLen');
+    if (ul) { ul.textContent = u.length + ' chars'; ul.className = 'pill' + (u.length > 1900 ? ' err' : ' ok'); }
+    var oj = document.getElementById('outJson');
+    if (oj) oj.textContent = JSON.stringify(minimalCfg(), null, 2);
+  }
+  function download(name, text, mime) {
+    var b = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  document.getElementById('btnDlConfig').onclick = function () {
+    var body = '/* Streamer.bot Poll Overlay — saved settings\n' +
+      '   Generated by poll-customizer.html on ' + new Date().toLocaleString() + '\n' +
+      '   Keep this file in the same folder as poll-overlay.html. */\n' +
+      'window.SBPOLL_CONFIG = ' + JSON.stringify(minimalCfg(), null, 2) + ';\n';
+    download('sbpoll-config.js', body, 'application/javascript;charset=utf-8');
+  };
+  document.getElementById('btnDlPreset').onclick = function () {
+    download('sbpoll-preset.json', JSON.stringify(minimalCfg(), null, 2), 'application/json');
+  };
+  document.getElementById('btnImport').onclick = function () { document.getElementById('fileImport').click(); };
+  document.getElementById('fileImport').onchange = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var txt = String(fr.result).replace(/^[\s\S]*?window\.SBPOLL_CONFIG\s*=\s*/, '').replace(/;\s*$/, '');
+        cfg = S.merge(JSON.parse(txt));
+        rebuildAllControls(); apply(true);
+        alert('Preset loaded.');
+      } catch (err) { alert('That file could not be read as a preset.\n\n' + err.message); }
+    };
+    fr.readAsText(f);
+    e.target.value = '';
+  };
+  document.getElementById('btnCopyUrl').onclick = function () {
+    var u = overlayUrl(), b = this;
+    function done() { var t = b.textContent; b.textContent = '✓ Copied'; b.classList.add('ok'); setTimeout(function () { b.textContent = t; b.classList.remove('ok'); }, 1400); }
+    if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, fallback); else fallback();
+    function fallback() {
+      var ta = el('textarea'); ta.value = u; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { alert(u); }
+      ta.remove();
+    }
+  };
+  document.getElementById('btnOpenUrl').onclick = function () { window.open(overlayUrl(), '_blank'); };
+  document.getElementById('btnGo').onclick = function () {
+    [].forEach.call(nav.querySelectorAll('button'), function (x) { x.classList.toggle('on', x.dataset.p === 'export'); });
+    [].forEach.call(document.querySelectorAll('.panel'), function (p) { p.classList.toggle('on', p.dataset.p === 'export'); });
+    document.querySelector('main').scrollTop = 0;
+  };
+  document.getElementById('btnReset').onclick = function () {
+    if (!confirm('Reset every setting back to the defaults?')) return;
+    cfg = S.merge({}); rebuildAllControls(); apply(true);
+  };
+  document.getElementById('btnRandom').onclick = function () {
+    var p = DATA.PRESETS[Math.floor(Math.random() * DATA.PRESETS.length)];
+    cfg = S.applyPreset(cfg, p.id); cfg._preset = p.id; cfg.colors = {};
+    rebuildAllControls(); apply(true);
+    var b = this, t = b.textContent;
+    b.textContent = '🎲 ' + p.name;
+    setTimeout(function () { b.textContent = t; }, 2000);
+  };
+
+  /* ===================================================== connection test */
+  document.getElementById('btnTestConn').onclick = function () {
+    var pill = document.getElementById('connPill');
+    pill.className = 'pill'; pill.textContent = 'connecting…';
+    var ep = (cfg.sbEndpoint || '/'); if (ep[0] !== '/') ep = '/' + ep;
+    var url = 'ws://' + cfg.sbHost + ':' + cfg.sbPort + ep, ws, done = false;
+    try { ws = new WebSocket(url); } catch (e) {
+      pill.className = 'pill err'; pill.textContent = 'bad address'; return;
+    }
+    var to = setTimeout(function () {
+      if (done) return; done = true;
+      pill.className = 'pill err';
+      pill.textContent = 'no answer — is the WebSocket Server started?';
+      try { ws.close(); } catch (e) {}
+    }, 4000);
+    ws.onopen = function () {
+      if (done) return;
+      pill.className = 'pill ok'; pill.textContent = 'connected';
+    };
+    ws.onmessage = function (ev) {
+      try {
+        var m = JSON.parse(ev.data);
+        if (m.request === 'Hello') {
+          done = true; clearTimeout(to);
+          pill.className = 'pill ok';
+          pill.textContent = 'connected · Streamer.bot ' + ((m.info && m.info.version) || '?') +
+            (m.authentication ? ' · password required' : '');
+          setTimeout(function () { try { ws.close(); } catch (e) {} }, 200);
+        }
+      } catch (e) {}
+    };
+    ws.onerror = function () {
+      if (done) return; done = true; clearTimeout(to);
+      pill.className = 'pill err'; pill.textContent = 'could not connect';
+    };
+    ws.onclose = function () {
+      clearTimeout(to);
+      if (!done) { done = true; pill.className = 'pill err'; pill.textContent = 'connection refused'; }
+    };
+  };
+
+  /* ===================================================== test chat message */
+  document.getElementById('btnTestChat').onclick = function () {
+    var pill = document.getElementById('chatPill');
+    pill.className = 'pill'; pill.textContent = 'sending…';
+    var text = S.fillTemplate(cfg.announceStartTpl, SAMPLE, cfg);
+    var sent = false;
+    var client = new S.SBClient(cfg, {
+      status: function (s) {
+        if (s === 'connected' || s === 'authenticated') {
+          setTimeout(function () {
+            var ok = client.announce(text);
+            sent = true;
+            pill.className = 'pill' + (ok ? ' ok' : ' err');
+            pill.textContent = ok ? 'sent — check your chat' : 'could not send';
+            setTimeout(function () { client.close(); }, 600);
+          }, 250);
+        }
+      },
+      event: function () {}
+    });
+    client.connect();
+    setTimeout(function () {
+      if (!sent) {
+        pill.className = 'pill err';
+        pill.textContent = 'no connection to Streamer.bot';
+        client.close();
+      }
+    }, 5000);
+  };
+
+  /* ===================================================== preview buttons */
+  document.getElementById('pvStart').onclick = function () { startDemo(); };
+  document.getElementById('pvVotes').onclick = function () { if (!demo.raw) startDemo(); else demo.addVotes(); };
+  document.getElementById('pvEnd').onclick = function () { if (!demo.raw) startDemo(); demo.finish(); };
+  document.getElementById('pvReplay').onclick = function () { if (!demo.raw) startDemo(); else overlay.replayIn(); };
+  document.getElementById('pvHide').onclick = function () { demo.stop(); overlay.hide(); };
+  document.getElementById('pvBg').onchange = function () {
+    document.getElementById('pvbg').className = 'pvbg ' + this.value;
+  };
+  document.getElementById('pvZoom').onchange = function () { zoom = this.value; fitStage(); };
+
+  /* ===================================================== boot */
+  function rebuildAllControls() {
+    if (!cfg.colors) cfg.colors = {};
+    buildRows(); buildColorRows(); buildPosGrid();
+    bindTpl(tplStart, 'announceStartTpl'); bindTpl(tplEnd, 'announceEndTpl');
+    fontSel.value = cfg.font;
+    gPresets.draw(document.getElementById('presetSearch').value);
+    gSkins.draw(document.getElementById('skinSearch').value);
+    gPal.draw(document.getElementById('palSearch').value);
+    Object.keys(fxGals).forEach(function (k) { fxGals[k].draw(); });
+    refreshTplPreview(); refreshExport(); refreshOverrideCount();
+  }
+  rebuildAllControls();
+  apply(false);
+  startDemo();
+})();
+</script>
+</body>
+</html>

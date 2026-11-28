@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twitch Poll Overlay — Streamer.bot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+  /* connection badge, only shown with ?debug=1 */
+  #sbp-badge{position:fixed;left:8px;bottom:8px;z-index:2147483600;font:600 11px/1.4 ui-monospace,Menlo,Consolas,monospace;
+    color:#fff;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:5px 8px;
+    display:none;pointer-events:none;letter-spacing:.02em}
+  #sbp-badge b{color:#8f8}
+  #sbp-badge.err b{color:#f88}
+  #sbp-badge.warn b{color:#fd8}
+</style>
+</head>
+<body>
+
+<div id="sbp-badge">SB <b id="sbp-badge-state">starting</b><span id="sbp-badge-extra"></span></div>
+
+<script src="sbpoll-data.js"></script>
+<script src="sbpoll-engine.js"></script>
+<!-- Optional: a config file saved from the customizer, dropped next to this page.
+     If the file is absent this line does nothing (harmless 404 in the console). -->
+<script src="sbpoll-config.js" onerror="window.__sbpNoConfigFile=1"></script>
+
+<script>
+(function () {
+  'use strict';
+  var SBPOLL = window.SBPOLL;
+  if (!SBPOLL) { document.title = 'ERROR: sbpoll-engine.js not found'; return; }
+
+  /* ------------------------------------------------------------------
+     1. CONFIG  —  defaults < sbpoll-config.js < ?c=... < single params
+     ------------------------------------------------------------------ */
+  var fileCfg = window.SBPOLL_CONFIG || {};
+  var url = SBPOLL.readUrlConfig();
+  var cfg = SBPOLL.merge(fileCfg);
+  cfg = SBPOLL.merge(Object.assign({}, cfg, url.cfg));
+
+  /* a preset can also be named directly: ?preset=Twitch%20Neon */
+  var presetParam = url.q.get('preset');
+  if (presetParam) cfg = SBPOLL.applyPreset(cfg, presetParam);
+
+  var DEMO_MODE = url.demo || url.q.get('demo') === 'loop';
+  var DEMO_LOOP = url.q.get('demo') === 'loop';
+
+  /* ------------------------------------------------------------------
+     2. OVERLAY
+     ------------------------------------------------------------------ */
+  var overlay = new SBPOLL.Overlay({ mount: document.body, cfg: cfg, embed: false });
+  window.sbpOverlay = overlay;
+
+  /* ------------------------------------------------------------------
+     3. STATUS BADGE (debug only)
+     ------------------------------------------------------------------ */
+  var badge = document.getElementById('sbp-badge');
+  var badgeState = document.getElementById('sbp-badge-state');
+  var badgeExtra = document.getElementById('sbp-badge-extra');
+  if (cfg.debug) badge.style.display = 'block';
+  function setStatus(s, extra) {
+    if (!cfg.debug) return;
+    badgeState.textContent = s;
+    badge.className = (s === 'connected' || s === 'authenticated') ? '' :
+      (s === 'disconnected' || s === 'auth-failed' ? 'err' : 'warn');
+    if (extra !== undefined) badgeExtra.textContent = ' · ' + extra;
+  }
+
+  /* ------------------------------------------------------------------
+     4. DEMO MODE  (no Streamer.bot needed)
+     ------------------------------------------------------------------ */
+  var demo = new SBPOLL.Demo(overlay);
+  if (DEMO_MODE) {
+    setStatus('demo', 'no Streamer.bot connection');
+    demo.start(Number(url.q.get('dur')) || 25, Number(url.q.get('opts')) || 0, DEMO_LOOP);
+    window.sbpDemo = demo;
+    return;              /* demo mode does not connect or post to chat */
+  }
+
+  /* ------------------------------------------------------------------
+     5. STREAMER.BOT CONNECTION
+     ------------------------------------------------------------------ */
+  var announcedStart = {};
+  var announcedEnd = {};
+  var lastPoll = null;
+
+  var client = new SBPOLL.SBClient(cfg, {
+    status: function (s) { setStatus(s, s === 'connected' ? cfg.sbHost + ':' + cfg.sbPort : undefined); },
+    event: function (source, type, data) {
+      if (source !== 'Twitch' || type.indexOf('Poll') !== 0) return;
+      var poll = SBPOLL.normalizePoll(data, type);
+      if (cfg.debug) console.log('[sbpoll]', type, poll);
+
+      /* PollArchived carries no useful choices - just clear the overlay */
+      if (type === 'PollArchived') { overlay.hide(); return; }
+      if (!poll.choices.length && lastPoll) {
+        /* keep showing what we know if a payload arrives without choices */
+        poll.choices = lastPoll.choices;
+        poll.total = lastPoll.total;
+        poll.title = poll.title || lastPoll.title;
+        poll.startedAt = poll.startedAt || lastPoll.startedAt;
+        poll.endsAt = poll.endsAt || lastPoll.endsAt;
+      }
+      if (!poll.choices.length) return;
+      lastPoll = poll;
+
+      if (type === 'PollCreated') {
+        overlay.show(poll);
+        if (cfg.announce && !announcedStart[poll.id]) {
+          announcedStart[poll.id] = 1;
+          var msg = SBPOLL.fillTemplate(cfg.announceStartTpl, poll, cfg);
+          /* give Streamer.bot a moment so the poll is live before chat is told */
+          setTimeout(function () { client.announce(msg); }, 350);
+          if (cfg.debug) console.log('[sbpoll] announce start:', msg);
+        }
+      } else if (type === 'PollUpdated') {
+        overlay.update(poll);
+      } else if (type === 'PollCompleted' || type === 'PollTerminated') {
+        overlay.end(poll);
+        if (cfg.announceEnd && !announcedEnd[poll.id]) {
+          announcedEnd[poll.id] = 1;
+          var msg2 = SBPOLL.fillTemplate(cfg.announceEndTpl, poll, cfg);
+          client.announce(msg2);
+          if (cfg.debug) console.log('[sbpoll] announce end:', msg2);
+        }
+      }
+    }
+  });
+  client.connect();
+  window.sbpClient = client;
+
+  /* ------------------------------------------------------------------
+     6. LIVE EDITING FROM THE CUSTOMIZER (optional)
+     The customizer can be pointed at this page in an iframe; it sends
+     config updates and demo commands over postMessage.
+     ------------------------------------------------------------------ */
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d || d.sbpoll !== 1) return;
+    if (d.type === 'config' && d.cfg) { cfg = SBPOLL.merge(d.cfg); overlay.applyConfig(cfg); }
+    else if (d.type === 'demo') {
+      if (d.action === 'start') demo.start(d.dur || 25, d.opts || 0, !!d.loop);
+      else if (d.action === 'votes') demo.addVotes();
+      else if (d.action === 'end') demo.finish();
+      else if (d.action === 'hide') { demo.stop(); overlay.hide(); }
+      else if (d.action === 'replay') overlay.replayIn();
+    }
+  });
+})();
+</script>
+</body>
+</html>
